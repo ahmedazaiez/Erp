@@ -1,0 +1,32 @@
+# ===== .NET / Visual Studio (erp-backend) =====
+.vs/
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+TestResults/
+*.log
+logs/
+appsettings.*.local.json
+*.pfx
+
+# ===== React / Vite (erp-frontend) =====
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+coverage/
+
+# ===== Secrets =====
+.env
+.env.*
+!.env.example
+
+# ===== OS / Editors =====
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,70 @@
+### VS Code "REST Client" extension. Run from top to bottom on a fresh database.
+### Confirm/receive are async (RabbitMQ): they return 202, then poll the GET until the status settles.
+
+# @name login
+POST http://localhost:8080/realms/erp/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=erp-web&username=boss&password=boss123
+
+###
+@token = {{login.response.body.access_token}}
+@api = http://localhost:5000/api
+
+# @name client
+POST {{api}}/clients
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Cafe Ribat", "email": "contact@ribat.example", "phone": null }
+
+###
+# @name product
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Coffee 1kg", "sku": "COF-1", "salePrice": 45.5 }
+
+###
+# @name purchase
+POST {{api}}/purchases
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "supplier": "Beans Co", "lines": [ { "productId": {{product.response.body.id}}, "quantity": 20, "unitCost": 30 } ] }
+
+### Returns 202 (Receiving). Stock goes from 0 to 20 once the movement is consumed.
+POST {{api}}/purchases/{{purchase.response.body.id}}/receive
+Authorization: Bearer {{token}}
+
+### Poll a few seconds later: status should be "Received"
+GET {{api}}/purchases/{{purchase.response.body.id}}
+Authorization: Bearer {{token}}
+
+###
+# @name sale
+POST {{api}}/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "clientId": {{client.response.body.id}}, "lines": [ { "productId": {{product.response.body.id}}, "quantity": 3 } ] }
+
+### Returns 202 (Confirming). Stock goes from 20 to 17 (running it twice must still give 17).
+POST {{api}}/sales/{{sale.response.body.id}}/confirm
+Authorization: Bearer {{token}}
+
+### Poll a few seconds later: status should be "Confirmed"
+GET {{api}}/sales/{{sale.response.body.id}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/products
+Authorization: Bearer {{token}}
+
+### Create a salesperson
+POST {{api}}/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "username": "sami", "email": "sami@erp.local", "firstName": "Sami", "lastName": "Test", "password": "sami123", "role": "sales" }

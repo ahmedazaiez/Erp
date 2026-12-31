@@ -1,0 +1,120 @@
+# Development setup only: passwords and secrets are in clear text.
+x-auth: &auth
+  Auth__Authority: http://keycloak:8080/realms/erp
+  Auth__Issuer: http://localhost:8080/realms/erp
+
+x-mq: &mq
+  RabbitMq__Host: rabbitmq
+  RabbitMq__User: erp
+  RabbitMq__Password: erp
+
+x-db: &db
+  restart: on-failure
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["5432:5432"] # inspect the databases from your host (pgAdmin, VS, psql)
+    volumes:
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports: ["8080:8080"]
+    volumes:
+      - ./infra/realm-erp.json:/opt/keycloak/data/import/realm-erp.json:ro
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: erp
+      RABBITMQ_DEFAULT_PASS: erp
+    ports: ["15672:15672"] # management UI: erp / erp
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+  gateway:
+    build: { context: ., args: { CSPROJ: src/Gateway/Gateway.csproj, DLL: Gateway.dll } }
+    ports: ["5000:8080"]
+
+  web:
+    build: ../erp-frontend
+    ports: ["3000:80"]
+
+  users:
+    <<: *db
+    build: { context: ., args: { CSPROJ: src/Users/Users.Api/Users.Api.csproj, DLL: Users.Api.dll } }
+    environment:
+      <<: *auth
+      ConnectionStrings__Db: Host=postgres;Database=users;Username=postgres;Password=postgres
+      ServiceAuth__ClientId: users-service
+      ServiceAuth__ClientSecret: users-dev-secret
+      Services__KeycloakAdmin: http://keycloak:8080/admin/realms/erp/
+
+  clients:
+    <<: *db
+    build: { context: ., args: { CSPROJ: src/Clients/Clients.Api/Clients.Api.csproj, DLL: Clients.Api.dll } }
+    environment:
+      <<: *auth
+      ConnectionStrings__Db: Host=postgres;Database=clients;Username=postgres;Password=postgres
+
+  stock:
+    <<: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    build: { context: ., args: { CSPROJ: src/Stock/Stock.Api/Stock.Api.csproj, DLL: Stock.Api.dll } }
+    environment:
+      <<: [*auth, *mq]
+      ConnectionStrings__Db: Host=postgres;Database=stock;Username=postgres;Password=postgres
+
+  sales:
+    <<: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    build: { context: ., args: { CSPROJ: src/Sales/Sales.Api/Sales.Api.csproj, DLL: Sales.Api.dll } }
+    environment:
+      <<: [*auth, *mq]
+      ConnectionStrings__Db: Host=postgres;Database=sales;Username=postgres;Password=postgres
+      ServiceAuth__ClientId: sales-service
+      ServiceAuth__ClientSecret: sales-dev-secret
+      Services__Stock: http://stock:8080
+      Services__Clients: http://clients:8080
+
+  purchases:
+    <<: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    build: { context: ., args: { CSPROJ: src/Purchases/Purchases.Api/Purchases.Api.csproj, DLL: Purchases.Api.dll } }
+    environment:
+      <<: [*auth, *mq]
+      ConnectionStrings__Db: Host=postgres;Database=purchases;Username=postgres;Password=postgres
+
+volumes:
+  pgdata:
