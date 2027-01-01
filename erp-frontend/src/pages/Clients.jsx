@@ -37,8 +37,9 @@ export default function Clients() {
             { title: '', align: 'right', render: (_, c) => (
               <Space>
                 <Button type="link" onClick={() => setEditing(c)}>Edit</Button>
-                <Popconfirm title="Delete this client?" onConfirm={() => run(deleteClient(c.id), 'Client deleted')}>
-                  <Button type="link" danger>Delete</Button>
+                <Popconfirm title="Archive this client?" description="The client will be hidden from active lists, but its record will be retained."
+                  onConfirm={() => run(deleteClient(c.id), 'Client archived')}>
+                  <Button type="link" danger>Archive</Button>
                 </Popconfirm>
               </Space>
             ) },

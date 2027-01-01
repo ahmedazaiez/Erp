@@ -51,9 +51,10 @@ export default function Products() {
                   {/* One reference per dialog: retrying after a network error cannot apply it twice. */}
                   <Button type="link" onClick={() => setAdjust({ product, reference: `ADJ-${crypto.randomUUID()}` })}>Adjust</Button>
                   <Button type="link" onClick={() => setEditing(product)}>Edit</Button>
-                  <Popconfirm title="Delete this product?" description="Only possible with zero stock and no movement history."
-                    onConfirm={() => run(deleteProduct(product.id), 'Product deleted')}>
-                    <Button type="link" danger>Delete</Button>
+                  <Popconfirm title="Archive this product?"
+                    description="Only possible with zero stock and no movement history. The product record will be retained."
+                    onConfirm={() => run(deleteProduct(product.id), 'Product archived')}>
+                    <Button type="link" danger>Archive</Button>
                   </Popconfirm>
                 </Space>
               ),

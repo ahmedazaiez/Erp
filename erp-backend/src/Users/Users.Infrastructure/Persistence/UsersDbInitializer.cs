@@ -37,7 +37,29 @@ public static class UsersDbInitializer
         foreach (var user in remote.Where(u => !u.Username.StartsWith("service-account-")))
         {
             var role = await keycloak.GetUserRoleAsync(user.Id, ct);
-            if (await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(local => local.Id == user.Id, ct) is { } local)
+            var local = await db.Users.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(local => local.Id == user.Id, ct);
+
+            if (local is null)
+            {
+                local = await db.Users.IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(local => local.Username == user.Username, ct);
+
+                if (local is not null)
+                {
+                    var previousId = local.Id;
+                    db.Entry(local).State = EntityState.Detached;
+                    var updatedRows = await db.Database.ExecuteSqlInterpolatedAsync(
+                        $"UPDATE \"Users\" SET \"Id\" = {user.Id} WHERE \"Id\" = {previousId}", ct);
+                    if (updatedRows != 1)
+                        throw new InvalidOperationException($"Could not synchronize user '{user.Username}'.");
+
+                    local = await db.Users.IgnoreQueryFilters()
+                        .SingleAsync(local => local.Id == user.Id, ct);
+                }
+            }
+
+            if (local is not null)
             {
                 (local.Username, local.Email, local.FirstName, local.LastName, local.Enabled, local.Role) =
                     (user.Username, user.Email, user.FirstName, user.LastName, user.Enabled, role);

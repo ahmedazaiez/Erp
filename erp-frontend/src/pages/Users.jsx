@@ -6,6 +6,7 @@ import { fetchUsers, createUser, updateUser, deleteUser, disableUser } from '../
 import PageHeader from '../components/PageHeader';
 import FormModal from '../components/FormModal';
 import { useRun } from '../components/useRun';
+import { date } from '../utils/format';
 
 const roleColors = { admin: 'purple', sales: 'blue', purchasing: 'cyan', stock: 'green' };
 const roleOptions = ['admin', 'sales', 'purchasing', 'stock'].map((r) => ({ value: r, label: r }));
@@ -33,6 +34,7 @@ export default function Users() {
             { title: 'Name', render: (_, u) => `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || '—' },
             { title: 'Email', dataIndex: 'email', render: (v) => v ?? '—' },
             { title: 'Role', dataIndex: 'role', render: (r) => r ? <Tag color={roleColors[r]}>{r}</Tag> : '—' },
+            { title: 'Created', dataIndex: 'createdAt', render: date },
             { title: 'Status', dataIndex: 'enabled',
               render: (e) => <Tag color={e ? 'green' : 'red'}>{e ? 'Active' : 'Disabled'}</Tag> },
             { title: '', align: 'right', render: (_, u) => u.id !== me?.id && (
@@ -43,9 +45,10 @@ export default function Users() {
                     <Button type="link">Disable</Button>
                   </Popconfirm>
                 )}
-                <Popconfirm title={`Delete ${u.username}?`} description="The account is removed permanently."
-                  onConfirm={() => run(deleteUser(u.id), 'User deleted')}>
-                  <Button type="link" danger>Delete</Button>
+                <Popconfirm title={`Archive ${u.username}?`}
+                  description="This disables the account and hides it from active users. Its record is retained."
+                  onConfirm={() => run(deleteUser(u.id), 'User archived')}>
+                  <Button type="link" danger>Archive</Button>
                 </Popconfirm>
               </Space>
             ) },

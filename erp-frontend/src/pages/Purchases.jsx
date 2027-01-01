@@ -71,8 +71,9 @@ export default function Purchases() {
                   onConfirm={() => submitOrder(p.id)}>
                   <Button type="link" loading={receiving === p.id}>Receive</Button>
                 </Popconfirm>
-                <Popconfirm title="Delete this draft?" onConfirm={() => run(deletePurchase(p.id), 'Draft deleted')}>
-                  <Button type="link" danger>Delete</Button>
+                <Popconfirm title="Archive this draft purchase?"
+                  onConfirm={() => run(deletePurchase(p.id), 'Draft purchase archived')}>
+                  <Button type="link" danger>Archive</Button>
                 </Popconfirm>
               </Space>
             ) },
