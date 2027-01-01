@@ -1,6 +1,8 @@
+using Erp.Shared;
+
 namespace Erp.Stock.Domain.Entities;
 
-public class Product
+public class Product : BaseEntity
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";

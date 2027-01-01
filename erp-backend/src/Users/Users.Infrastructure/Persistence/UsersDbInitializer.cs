@@ -37,7 +37,7 @@ public static class UsersDbInitializer
         foreach (var user in remote.Where(u => !u.Username.StartsWith("service-account-")))
         {
             var role = await keycloak.GetUserRoleAsync(user.Id, ct);
-            if (await db.Users.FindAsync([user.Id], ct) is { } local)
+            if (await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(local => local.Id == user.Id, ct) is { } local)
             {
                 (local.Username, local.Email, local.FirstName, local.LastName, local.Enabled, local.Role) =
                     (user.Username, user.Email, user.FirstName, user.LastName, user.Enabled, role);

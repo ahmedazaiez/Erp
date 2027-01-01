@@ -1,6 +1,8 @@
+using Erp.Shared;
+
 namespace Erp.Sales.Domain.Entities;
 
-public class SaleLine
+public class SaleLine : BaseEntity
 {
     public int Id { get; set; }
     public int ProductId { get; set; }

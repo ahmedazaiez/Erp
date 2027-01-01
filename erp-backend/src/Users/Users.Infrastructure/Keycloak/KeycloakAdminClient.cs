@@ -100,13 +100,5 @@ public sealed class KeycloakAdminClient(IHttpClientFactory http) : IKeycloakAdmi
         return true;
     }
 
-    public async Task<bool> DeleteUserAsync(string userId, CancellationToken ct)
-    {
-        var response = await http.CreateClient("keycloak").DeleteAsync($"users/{userId}", ct);
-        if (response.StatusCode == HttpStatusCode.NotFound) return false;
-        response.EnsureSuccessStatusCode();
-        return true;
-    }
-
     private sealed record KeycloakRole(string Id, string Name);
 }

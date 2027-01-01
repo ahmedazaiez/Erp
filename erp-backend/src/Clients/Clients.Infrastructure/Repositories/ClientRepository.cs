@@ -11,9 +11,9 @@ public sealed class ClientRepository(ClientsDbContext db) : IClientRepository
         db.Clients.OrderBy(c => c.Name).ToListAsync(ct);
 
     public Task<Client?> FindAsync(int id, CancellationToken ct) =>
-        db.Clients.FindAsync([id], ct).AsTask();
+        db.Clients.FirstOrDefaultAsync(client => client.Id == id, ct);
 
     public void Add(Client client) => db.Clients.Add(client);
 
-    public void Remove(Client client) => db.Clients.Remove(client);
+    public void SoftDelete(Client client) => client.IsActive = false;
 }

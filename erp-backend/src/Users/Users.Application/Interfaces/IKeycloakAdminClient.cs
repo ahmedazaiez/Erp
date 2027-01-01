@@ -15,5 +15,4 @@ public interface IKeycloakAdminClient
     Task<UserUpdateOutcome> UpdateUserAsync(string userId, string email, string firstName, string lastName, bool enabled, CancellationToken ct);
     Task ResetPasswordAsync(string userId, string password, CancellationToken ct);
     Task<bool> SetEnabledAsync(string userId, bool enabled, CancellationToken ct);
-    Task<bool> DeleteUserAsync(string userId, CancellationToken ct);
 }

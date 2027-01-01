@@ -11,9 +11,9 @@ public sealed class UserRepository(UsersDbContext db) : IUserRepository
         db.Users.OrderBy(u => u.Username).ToListAsync(ct);
 
     public Task<User?> FindAsync(string id, CancellationToken ct) =>
-        db.Users.FindAsync([id], ct).AsTask();
+        db.Users.FirstOrDefaultAsync(user => user.Id == id, ct);
 
     public void Add(User user) => db.Users.Add(user);
 
-    public void Remove(User user) => db.Users.Remove(user);
+    public void SoftDelete(User user) => user.IsActive = false;
 }

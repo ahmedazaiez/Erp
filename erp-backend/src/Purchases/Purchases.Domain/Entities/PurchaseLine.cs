@@ -1,6 +1,8 @@
+using Erp.Shared;
+
 namespace Erp.Purchases.Domain.Entities;
 
-public class PurchaseLine
+public class PurchaseLine : BaseEntity
 {
     public int Id { get; set; }
     public int ProductId { get; set; }

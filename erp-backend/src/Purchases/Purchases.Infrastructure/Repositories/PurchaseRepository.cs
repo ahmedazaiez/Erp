@@ -15,5 +15,10 @@ public sealed class PurchaseRepository(PurchasesDbContext db) : IPurchaseReposit
 
     public void Add(Purchase purchase) => db.Purchases.Add(purchase);
 
-    public void Remove(Purchase purchase) => db.Purchases.Remove(purchase);
+    public void SoftDelete(Purchase purchase)
+    {
+        purchase.IsActive = false;
+        foreach (var line in purchase.Lines)
+            line.IsActive = false;
+    }
 }
