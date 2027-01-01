@@ -11,6 +11,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
+        services.AddHttpContextAccessor();
         services.AddDbContext<ClientsDbContext>(o => o.UseNpgsql(config.GetConnectionString("Db")));
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ClientsDbContext>());

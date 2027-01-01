@@ -50,7 +50,7 @@ public sealed class ProductService(IProductRepository repository, IUnitOfWork un
         if (product.Quantity != 0) return ProductDeleteOutcome.HasStock;
         if (await repository.HasMovementsAsync(id, ct)) return ProductDeleteOutcome.HasMovements;
 
-        repository.Remove(product);
+        repository.SoftDelete(product);
         await unitOfWork.SaveChangesAsync(ct);
         return ProductDeleteOutcome.Deleted;
     }

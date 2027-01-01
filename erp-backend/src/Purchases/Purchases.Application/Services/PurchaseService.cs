@@ -49,7 +49,8 @@ public sealed class PurchaseService(
             return (null, "Supplier and valid lines are required.", PurchaseUpdateOutcome.Invalid);
 
         purchase.Supplier = input.Supplier;
-        purchase.Lines.Clear();
+        foreach (var existingLine in purchase.Lines)
+            existingLine.IsActive = false;
         purchase.Lines.AddRange(input.Lines.Select(l => new PurchaseLine
         {
             ProductId = l.ProductId, Quantity = l.Quantity, UnitCost = l.UnitCost
@@ -63,7 +64,7 @@ public sealed class PurchaseService(
         if (await repository.FindAsync(id, ct) is not { } purchase) return PurchaseDeleteOutcome.NotFound;
         if (purchase.Status != PurchaseStatus.Draft) return PurchaseDeleteOutcome.NotDraft;
 
-        repository.Remove(purchase);
+        repository.SoftDelete(purchase);
         await unitOfWork.SaveChangesAsync(ct);
         return PurchaseDeleteOutcome.Deleted;
     }
@@ -79,7 +80,8 @@ public sealed class PurchaseService(
         // message commit together; Stock applies the reference exactly once.
         purchase.Status = PurchaseStatus.Receiving;
         await publisher.EnqueueAsync(new StockMovementRequest($"PURCHASE-{purchase.Id}",
-            purchase.Lines.Select(l => new StockMovementLineRequest(l.ProductId, l.Quantity)).ToList()), ct);
+            purchase.Lines.Where(line => line.IsActive)
+                .Select(line => new StockMovementLineRequest(line.ProductId, line.Quantity)).ToList()), ct);
         await unitOfWork.SaveChangesAsync(ct);
         return (purchase.ToDto(), ReceiveOutcome.Accepted);
     }

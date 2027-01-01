@@ -1,6 +1,8 @@
+using Erp.Shared;
+
 namespace Erp.Clients.Domain.Entities;
 
-public class Client
+public class Client : BaseEntity
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";

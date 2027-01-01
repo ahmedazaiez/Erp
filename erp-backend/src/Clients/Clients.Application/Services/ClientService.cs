@@ -38,7 +38,7 @@ public sealed class ClientService(IClientRepository repository, IUnitOfWork unit
     public async Task<bool> DeleteAsync(int id, CancellationToken ct)
     {
         if (await repository.FindAsync(id, ct) is not { } client) return false;
-        repository.Remove(client);
+        repository.SoftDelete(client);
         await unitOfWork.SaveChangesAsync(ct);
         return true;
     }

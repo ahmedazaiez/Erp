@@ -70,7 +70,8 @@ public sealed class SaleService(
         }
 
         sale.ClientId = input.ClientId;
-        sale.Lines.Clear();
+        foreach (var existingLine in sale.Lines)
+            existingLine.IsActive = false;
         sale.Lines.AddRange(lines);
         await unitOfWork.SaveChangesAsync(ct);
         return (sale.ToDto(), null, SaleUpdateOutcome.Updated);
@@ -81,7 +82,7 @@ public sealed class SaleService(
         if (await repository.FindAsync(id, ct) is not { } sale) return SaleDeleteOutcome.NotFound;
         if (sale.Status != SaleStatus.Draft) return SaleDeleteOutcome.NotDraft;
 
-        repository.Remove(sale);
+        repository.SoftDelete(sale);
         await unitOfWork.SaveChangesAsync(ct);
         return SaleDeleteOutcome.Deleted;
     }
@@ -97,7 +98,8 @@ public sealed class SaleService(
         // reference exactly once, so retries and redelivery are safe.
         sale.Status = SaleStatus.Confirming;
         await publisher.EnqueueAsync(new StockMovementRequest($"SALE-{sale.Id}",
-            sale.Lines.Select(l => new StockMovementLineRequest(l.ProductId, -l.Quantity)).ToList()), ct);
+            sale.Lines.Where(line => line.IsActive)
+                .Select(line => new StockMovementLineRequest(line.ProductId, -line.Quantity)).ToList()), ct);
         await unitOfWork.SaveChangesAsync(ct);
         return (sale.ToDto(), ConfirmOutcome.Accepted);
     }

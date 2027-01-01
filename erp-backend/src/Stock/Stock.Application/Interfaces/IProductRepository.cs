@@ -10,5 +10,5 @@ public interface IProductRepository
     Task<bool> SkuExistsAsync(string sku, int excludeId, CancellationToken ct);
     Task<bool> HasMovementsAsync(int productId, CancellationToken ct);
     void Add(Product product);
-    void Remove(Product product);
+    void SoftDelete(Product product);
 }

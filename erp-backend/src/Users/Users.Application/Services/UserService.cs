@@ -80,11 +80,12 @@ public sealed class UserService(
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct)
     {
-        if (!await keycloak.DeleteUserAsync(id.ToString(), ct)) return false;
+        if (!await keycloak.SetEnabledAsync(id.ToString(), false, ct)) return false;
 
         if (await repository.FindAsync(id.ToString(), ct) is { } user)
         {
-            repository.Remove(user);
+            user.Enabled = false;
+            repository.SoftDelete(user);
             await unitOfWork.SaveChangesAsync(ct);
         }
         return true;

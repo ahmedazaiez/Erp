@@ -15,5 +15,10 @@ public sealed class SaleRepository(SalesDbContext db) : ISaleRepository
 
     public void Add(Sale sale) => db.Sales.Add(sale);
 
-    public void Remove(Sale sale) => db.Sales.Remove(sale);
+    public void SoftDelete(Sale sale)
+    {
+        sale.IsActive = false;
+        foreach (var line in sale.Lines)
+            line.IsActive = false;
+    }
 }
