@@ -17,6 +17,7 @@ x-keycloak: &keycloak
     KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
   ports: ["8080:8080"]
   volumes:
+    - keycloakdata:/opt/keycloak/data
     - ./infra/realm-erp.json:/opt/keycloak/data/import/realm-erp.json:ro
 
 services:
@@ -47,4 +48,5 @@ services:
       retries: 20
 
 volumes:
+  keycloakdata:
   pgdata:
